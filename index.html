@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EliteStore Pro | Advanced E-Commerce</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{
+    min-height:100vh;
+    background: linear-gradient(-45deg,#1e3c72,#2a5298,#0f2027,#203a43);
+    background-size:400% 400%;
+    animation:gradientBG 12s ease infinite;
+    transition:0.3s;
+    color:white;
+}
+@keyframes gradientBG{
+    0%{background-position:0% 50%;}
+    50%{background-position:100% 50%;}
+    100%{background-position:0% 50%;}
+}
+.dark{background: linear-gradient(135deg,#000000,#1c1c1c);animation:none;}
+
+header{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:20px 40px;backdrop-filter:blur(12px);background:rgba(0,0,0,0.5);
+}
+
+.controls{display:flex;gap:12px;align-items:center;}
+input,select{padding:8px;border-radius:6px;border:1px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.15);color:white;}
+input::placeholder{color:#ddd;}
+button{padding:8px 12px;border:none;border-radius:6px;cursor:pointer;background:rgba(0,0,0,0.6);color:white;transition:0.3s;}
+button:hover{background:rgba(0,0,0,0.8);}
+
+.products{padding:40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:25px;}
+.product-card{
+    background:rgba(255,255,255,0.15);backdrop-filter:blur(15px);
+    border:1px solid rgba(255,255,255,0.2);padding:15px;border-radius:15px;transition:0.4s;
+}
+.product-card:hover{transform:translateY(-10px);}
+.product-card img{width:100%;height:200px;object-fit:cover;border-radius:10px;}
+
+.cart-icon{cursor:pointer;position:relative;}
+.cart-count{background:red;padding:3px 7px;border-radius:50%;font-size:12px;position:absolute;top:-8px;right:-10px;}
+
+.cart-sidebar{
+    position:fixed;top:0;right:-400px;width:350px;height:100%;
+    background:rgba(255,255,255,0.15);backdrop-filter:blur(15px);
+    border-left:1px solid rgba(255,255,255,0.2);padding:20px;transition:0.4s;overflow-y:auto;
+}
+.cart-sidebar.active{right:0;}
+.cart-item{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
+.qty-controls{display:flex;gap:5px;align-items:center;}
+.remove-btn{background:crimson;padding:4px 8px;border-radius:5px;}
+.empty{margin-top:20px;color:#ccc;}
+.cart-actions{margin-top:20px;display:flex;justify-content:space-between;align-items:center;}
+.checkout-btn{background:green;padding:8px 12px;border-radius:6px;}
+.clear-cart-btn{background:crimson;padding:8px 12px;border-radius:6px;}
+</style>
+</head>
+<body>
+
+<header>
+<h2>EliteStore Pro</h2>
+<div class="controls">
+<input type="text" id="search" placeholder="Search products...">
+<select id="category">
+<option value="all">All</option>
+<option value="fashion">Fashion</option>
+<option value="electronics">Electronics</option>
+</select>
+<button onclick="toggleDark()">🌙</button>
+<div class="cart-icon" onclick="toggleCart()">🛒 <span class="cart-count" id="cart-count">0</span></div>
+</div>
+</header>
+
+<section class="products" id="product-list"></section>
+
+<div class="cart-sidebar" id="cart-sidebar">
+<h2>Your Cart</h2>
+<div id="cart-items"></div>
+<h3>Total: $<span id="total">0</span></h3>
+
+<div class="cart-actions">
+<button class="checkout-btn" onclick="checkout()">Checkout</button>
+<button class="clear-cart-btn" onclick="clearCart()">Clear All</button>
+</div>
+
+<button style="margin-top:15px;" onclick="toggleCart()">Close</button>
+</div>
+
+<script>
+const products=[
+{id:1,name:"Premium Sneakers",price:120,category:"fashion",image:"https://picsum.photos/300?1"},
+{id:2,name:"Luxury Watch",price:250,category:"fashion",image:"https://picsum.photos/300?2"},
+{id:3,name:"Wireless Headphones",price:180,category:"electronics",image:"https://picsum.photos/300?3"},
+{id:4,name:"Smart Backpack",price:95,category:"fashion",image:"https://picsum.photos/300?4"}
+];
+
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+const productList=document.getElementById("product-list");
+const cartItems=document.getElementById("cart-items");
+const cartCount=document.getElementById("cart-count");
+const totalDisplay=document.getElementById("total");
+
+function renderProducts(){
+const search=document.getElementById("search").value.toLowerCase();
+const category=document.getElementById("category").value;
+productList.innerHTML="";
+products
+.filter(p=>(category==="all"||p.category===category)&&p.name.toLowerCase().includes(search))
+.forEach(product=>{
+productList.innerHTML+=`
+<div class="product-card">
+<img src="${product.image}">
+<h3>${product.name}</h3>
+<p>$${product.price}</p>
+<button onclick="addToCart(${product.id})">Add to Cart</button>
+</div>`;
+});
+}
+
+function addToCart(id){
+const existing=cart.find(item=>item.id===id);
+if(existing){existing.qty++;}
+else{const product=products.find(p=>p.id===id);cart.push({...product,qty:1});}
+updateCart();
+}
+
+function updateCart(){
+localStorage.setItem("cart",JSON.stringify(cart));
+cartItems.innerHTML="";
+let total=0;
+if(cart.length===0){cartItems.innerHTML="<p class='empty'>Cart is empty</p>";}
+cart.forEach(item=>{
+total+=item.price*item.qty;
+cartItems.innerHTML+=`
+<div class="cart-item">
+<span>${item.name}</span>
+<div class="qty-controls">
+<button onclick="changeQty(${item.id},-1)">-</button>
+<span>${item.qty}</span>
+<button onclick="changeQty(${item.id},1)">+</button>
+</div>
+<button class="remove-btn" onclick="removeItem(${item.id})">X</button>
+</div>`;
+});
+totalDisplay.textContent=total;
+cartCount.textContent=cart.reduce((sum,item)=>sum+item.qty,0);
+}
+
+function changeQty(id,amount){
+const item=cart.find(i=>i.id===id);
+item.qty+=amount;
+if(item.qty<=0){cart=cart.filter(i=>i.id!==id);}
+updateCart();
+}
+
+function removeItem(id){cart=cart.filter(item=>item.id!==id);updateCart();}
+function clearCart(){cart=[];updateCart();alert("Cart cleared!");}
+function checkout(){if(cart.length===0){alert("Cart is empty!");}else{alert("Proceeding to checkout. Total: $"+cart.reduce((sum,item)=>sum+item.price*item.qty,0));}}
+
+function toggleCart(){document.getElementById("cart-sidebar").classList.toggle("active");}
+function toggleDark(){document.body.classList.toggle("dark");}
+
+document.getElementById("search").addEventListener("input",renderProducts);
+document.getElementById("category").addEventListener("change",renderProducts);
+
+renderProducts();updateCart();
+</script>
+
+</body>
+</html>
